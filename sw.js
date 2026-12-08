@@ -1,69 +1,51 @@
-/* ARC 2.53 experimental update, same-origin and ARC scope only.
- * Existing install ID and user storage preserved. No automatic takeover.
- */
-const ARC_CACHE_PREFIX = 'house-arc-static-';
-const ARC_CACHE = ARC_CACHE_PREFIX + '2.53';
-const ARC_LEGACY = /^arc-v[0-9]+(?:-[0-9]+)*-live$/;
-const SCOPE = new URL(self.registration.scope);
-const STATIC_FILES = new Set([
-  'manifest.webmanifest',
-  'owner-handoff.js',
-  'update-notice.js',
-  'core-street/owner-refinement.css'
-]);
-function withinArc(url) {
-  return url.origin === SCOPE.origin && url.pathname.startsWith(SCOPE.pathname);
-}
-function relativePath(url) {
-  return url.pathname.slice(SCOPE.pathname.length);
-}
-function eligible(request) {
-  if (request.method !== 'GET' || request.mode === 'navigate') return false;
-  const url = new URL(request.url);
-  return withinArc(url) && !url.search && STATIC_FILES.has(relativePath(url));
-}
-self.addEventListener('install', event => {
-  // Leave an actively recording owner tab under the existing worker until
-  // the user explicitly elects to activate the update.
-  event.waitUntil(Promise.resolve());
+/* ARC 2.54 existing-scope PWA. No new app or owner storage mutation. */
+const ARC_CACHE_PREFIX='house-arc-static-';
+const ARC_CACHE=ARC_CACHE_PREFIX+'2.54';
+const ARC_LEGACY=/^arc-v[0-9]+(?:-[0-9]+)*-live$/;
+const SCOPE=new URL(self.registration.scope);
+const STATIC_FILES=new Set(['manifest.webmanifest','owner-handoff.js','update-notice.js','core-street/owner-refinement.css']);
+const isInScope=url=>url.origin===SCOPE.origin&&url.pathname.startsWith(SCOPE.pathname);
+function eligible(req){const u=new URL(req.url);return req.method==='GET'&&req.mode!=='navigate'&&isInScope(u)&&!u.search&&STATIC_FILES.has(u.pathname.slice(SCOPE.pathname.length));}
+self.addEventListener('install',e=>e.waitUntil(Promise.resolve()));
+function probe(client,nonce,type='ARC_UPDATE_PROBE'){return new Promise(resolve=>{
+ let settled=false;const channel=new MessageChannel();
+ const finish=x=>{if(settled)return;settled=true;clearTimeout(timer);channel.port1.close();resolve(x)};
+ const timer=setTimeout(()=>finish({ok:false,reason:'ARC tab did not acknowledge safety; close or refresh older ARC tabs only after exporting their takes.'}),2500);
+ channel.port1.onmessage=e=>{const d=e.data||{};finish(d.nonce===nonce&&d.safe===true?{ok:true}:{ok:false,reason:d.reason||'A tab has active or unsaved work.'})};
+ try{client.postMessage({type,nonce},[channel.port2])}catch(_){finish({ok:false,reason:'Tab could not be checked'})}
+ });}
+self.addEventListener('message',event=>{
+ if(event.data?.type!=='ARC_APPLY_UPDATE')return;
+ event.waitUntil((async()=>{
+  const requester=event.source;
+  const reply=(ok,reason)=>{try{requester?.postMessage({type:'ARC_UPDATE_RESULT',ok,reason})}catch(_){}};
+  if(!requester?.url||!isInScope(new URL(requester.url))){reply(false,'Update request outside the ARC route was refused.');return}
+  const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+  const scoped=clients.filter(c=>{try{return isInScope(new URL(c.url))}catch(_){return false}});
+  if(!scoped.length||!scoped.some(c=>c.id===requester.id)){reply(false,'Requesting ARC tab could not be verified.');return}
+  const nonce=String(Date.now())+'-'+Math.random().toString(36).slice(2);
+  const results=await Promise.all(scoped.map(c=>probe(c,nonce)));
+  const firstFailure=results.find(r=>!r.ok);
+  const commits=firstFailure?[]:await Promise.all(scoped.map(c=>probe(c,nonce+'-commit','ARC_UPDATE_COMMIT_PROBE')));
+  const fail=firstFailure||commits.find(r=>!r.ok);
+  if(fail){scoped.forEach(c=>{try{c.postMessage({type:'ARC_UPDATE_CANCEL'})}catch(_){}});reply(false,fail.reason);return}
+  // No live client has permission to record while the update is armed.
+  reply(true,'All open ARC tabs checked. Activating update.');
+  await self.skipWaiting();
+ })().catch(err=>{try{event.source?.postMessage({type:'ARC_UPDATE_RESULT',ok:false,reason:String(err.message||err)})}catch(_){}}));
 });
-self.addEventListener('message', event => {
-  if (event.data && event.data.type === 'ARC_APPLY_UPDATE') {
-    event.waitUntil(self.skipWaiting());
-  }
-});
-self.addEventListener('activate', event => {
-  event.waitUntil((async () => {
-    const keys = await caches.keys();
-    const obsolete = keys.filter(key => key !== ARC_CACHE &&
-      (key.startsWith(ARC_CACHE_PREFIX) || ARC_LEGACY.test(key)));
-    await Promise.all(obsolete.map(key => caches.delete(key)));
-    await self.clients.claim();
-  })());
-});
-self.addEventListener('fetch', event => {
-  const request = event.request;
-  const url = new URL(request.url);
-  if (!withinArc(url) || request.method !== 'GET') return;
-  // Navigation, recordings, Vault, OPFS, exports and all API requests stay
-  // network controlled. Never cache a protected document or recording.
-  if (!eligible(request)) return;
-  event.respondWith((async () => {
-    try {
-      const response = await fetch(request);
-      const cc = response.headers && response.headers.get('Cache-Control') || '';
-      if (response.ok && response.type !== 'opaque' &&
-          !/(?:no-store|private)/i.test(cc)) {
-        try {
-          const cache = await caches.open(ARC_CACHE);
-          await cache.put(request, response.clone());
-        } catch (_) { /* quota/cache failure must not break live playback or UI */ }
-      }
-      return response;
-    } catch (error) {
-      const cached = await caches.match(request, {cacheName: ARC_CACHE});
-      if (cached) return cached;
-      throw error;
-    }
-  })());
+self.addEventListener('activate',e=>e.waitUntil((async()=>{
+ const keys=await caches.keys();
+ await Promise.all(keys.filter(k=>k!==ARC_CACHE&&(k.startsWith(ARC_CACHE_PREFIX)||ARC_LEGACY.test(k))).map(k=>caches.delete(k)));
+ await self.clients.claim();
+})()));
+self.addEventListener('fetch',e=>{
+ if(!eligible(e.request))return;
+ e.respondWith((async()=>{
+  try{const r=await fetch(e.request);const cc=r.headers?.get('Cache-Control')||'';
+   if(r.ok&&r.type!=='opaque'&&!/(?:no-store|private)/i.test(cc)){
+    try{await (await caches.open(ARC_CACHE)).put(e.request,r.clone())}catch(_){/* cache quota must not interrupt online execution */}}
+   return r;
+  }catch(error){const cached=await caches.match(e.request,{cacheName:ARC_CACHE});if(cached)return cached;throw error}
+ })());
 });
