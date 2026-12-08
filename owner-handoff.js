@@ -25,7 +25,7 @@ function refresh(){
  select.replaceChildren(new Option('Choose a recording…',''));
  sources.forEach((x,i)=>select.add(new Option(String(i+1)+'. '+x.kind.toUpperCase()+' · '+x.name+(x.stale?' (STALE — rebuild)':''),x.id,false,false)));
  if(chosen&&sources.some(x=>x.id===chosen.id&&x.identity===chosen.identity&&!x.stale))select.value=chosen.id;
- else{chosen=null;select.value='';}
+ else{chosen=null;select.value='';releaseDownload();area.replaceChildren();}
  if(!operation)setStatus(chosen?'Selected '+chosen.name+'.':'Choose a recording; no fallback will be used.');
  return sources;
 }
@@ -35,6 +35,7 @@ function choice(){
  return api.resolve(chosen.id,chosen.identity);
 }
 select.addEventListener('change',()=>{
+ releaseDownload();area.replaceChildren();
  const id=select.value,record=api.sources().find(x=>x.id===id&&!x.stale);
  chosen=record?{id:record.id,identity:record.identity,name:record.name}:null;
  setStatus(chosen?'Selected '+chosen.name+'.':'No recording selected (stale or deleted).');
