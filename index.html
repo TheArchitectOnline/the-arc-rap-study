@@ -563,16 +563,16 @@ function beatActionHtml(){
 async function buildFullTrackWithBeat(){
   if(!(instrumentalBuffer||window.arcBeatElement)||!latestVocalBlob)return;
   const status=$('beatBuildStatus'); if(status) status.textContent='Finding the pocket…';
-  const revision=__houseEditRevision,seq=++__houseMixSeq,vocalSource=latestVocalBlob,beatSource=instrumentalFile,beatPCM=instrumentalBuffer,beatElement=window.arcBeatElement;
+  const revision=__houseEditRevision,seq=++__houseMixSeq,vocalSource=latestVocalBlob,beatSource=instrumentalFile,beatPCM=instrumentalBuffer,beatElement=window.arcBeatElement,initialControls=__houseMixControls();
   const isCurrent=()=>seq===__houseMixSeq&&revision===__houseEditRevision&&vocalSource===latestVocalBlob&&beatSource===instrumentalFile&&beatPCM===instrumentalBuffer&&beatElement===window.arcBeatElement;
   try{
     const vocal=await decodeBlobAudio(vocalSource);
-    if(!isCurrent())throw Error('Audio sources changed during mixing. Rebuild with your current selection.');
+    if(!isCurrent()||initialControls!==__houseMixControls())throw Error('Audio sources or controls changed while decoding. Rebuild to confirm the intended mix.');
     const raw=parseFloat(($('bpmInput').value||'').replace(/[^0-9.]/g,''));
     const bpm=Number.isFinite(raw)&&raw>0?raw:125;
     const vg=Math.max(0,Math.min(1.5,Number($('vocalGainInput')?.value)||1));
     const bg=Math.max(0,Math.min(1,Number($('beatGainInput')?.value)||0.45));
-    const sourceControls=__houseMixControls();
+    const sourceControls=initialControls;
     let blob,url,message,filename;
     if(beatPCM){
       const mixed=mixVocalWithBeat(vocal,beatPCM,vg,bg,{bpm});
