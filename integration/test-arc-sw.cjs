@@ -1,1 +1,3 @@
-/* Legacy ARC cache test entrypoint retained for existing instructions.\n * The comprehensive exact v2.52 -> 2.54 test supersedes this file's v2.53-only assertions. */\nrequire('./test-pwa-upgrade.cjs');\n
+/* Legacy ARC cache test entrypoint retained for existing instructions.
+ * The exact v2.52 -> v2.54 suite supersedes the v2.53-only assertions. */
+require('./test-pwa-upgrade.cjs');
