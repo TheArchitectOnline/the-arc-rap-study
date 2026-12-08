@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const previous=fs.readFileSync(__dirname+'/fixtures/arc-sw-v2.52.js','utf8');
 // Byte-exact previous v2.52 service worker (Git blob 496911b950aa9f196d9d99bfdd6f6f331aa7ec80).
-const source=fs.readFileSync(__dirname+'/../src/sw.js','utf8');
+const source=fs.readFileSync(__dirname+'/../sw.js','utf8');
 let checks=0;function pass(ok,why){assert(ok,why);checks++}
 function fixture(old=false){
  const store=new Map([['arc-v2-52-live',new Map()],['soul-project-vault-v01',new Map()],['reflection-v4-cache',new Map()],['house-auth-cache',new Map()],['house-arc-static-2.53',new Map()],['arc-video-custom',new Map()]]);
