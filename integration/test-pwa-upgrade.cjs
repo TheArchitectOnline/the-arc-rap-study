@@ -1,7 +1,8 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const previous=fs.readFileSync(__dirname+'/fixtures/arc-sw-v2.52.js','utf8');
-const source=fs.readFileSync(__dirname+'/../sw.js','utf8');
+// Byte-exact previous v2.52 service worker (Git blob 496911b950aa9f196d9d99bfdd6f6f331aa7ec80).
+const source=fs.readFileSync(__dirname+'/../src/sw.js','utf8');
 let checks=0;function pass(ok,why){assert(ok,why);checks++}
 function fixture(old=false){
  const store=new Map([['arc-v2-52-live',new Map()],['soul-project-vault-v01',new Map()],['reflection-v4-cache',new Map()],['house-auth-cache',new Map()],['house-arc-static-2.53',new Map()],['arc-video-custom',new Map()]]);
@@ -29,6 +30,12 @@ function request(path){return {url:'https://house.test'+path,method:'GET',mode:'
  const g=fixture();const one=g.client('one','/arc/',safe),two=g.client('two','/arc/',busy);let blocked=[];one.postMessage=(prev=>function(msg,ports){if(msg.type==='ARC_UPDATE_RESULT'){blocked.push(msg);return}return prev.call(this,msg,ports)})(one.postMessage);
  g.setClients([one,two]);await g.dispatch('message',{data:{type:'ARC_APPLY_UPDATE'},source:one});pass(g.gets().skip===0&&!blocked.at(-1).ok,'busy second tab blocks update');
  const h=fixture();const t=h.client('t','/arc/',safe),legacy=h.client('old','/arc/',null);let denied=[];t.postMessage=(prev=>function(msg,ports){if(msg.type==='ARC_UPDATE_RESULT'){denied.push(msg);return}return prev.call(this,msg,ports)})(t.postMessage);h.setClients([t,legacy]);await h.dispatch('message',{data:{type:'ARC_APPLY_UPDATE'},source:t});pass(h.gets().skip===0&&!denied.at(-1).ok,'unresponsive v2.52 tab fails closed');
+ const changing=fixture();let grown=[];
+ const newtab=changing.client('new','/arc/',safe);
+ const incumbent=changing.client('incumbent','/arc/',()=>{changing.setClients([incumbent,newtab]);return {safe:true}});
+ incumbent.postMessage=(prev=>function(msg,ports){if(msg.type==='ARC_UPDATE_RESULT'){grown.push(msg);return}prev.call(this,msg,ports)})(incumbent.postMessage);
+ changing.setClients([incumbent]);await changing.dispatch('message',{data:{type:'ARC_APPLY_UPDATE'},source:incumbent});
+ pass(changing.gets().skip===0&&!grown.at(-1).ok,'new ARC tab during handshake fails closed');
  const z=fixture();const outsider=z.client('outsider','/soul/',safe);z.setClients([outsider]);await z.dispatch('message',{data:{type:'ARC_APPLY_UPDATE'},source:outsider});pass(z.gets().skip===0,'cross-route request refused');
  console.log('PASS '+checks+' upgrade/cache/multi-tab cases');
 })().catch(e=>{console.error(e);process.exitCode=1});
