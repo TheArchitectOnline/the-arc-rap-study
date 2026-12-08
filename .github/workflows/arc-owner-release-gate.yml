@@ -19,5 +19,19 @@ jobs:
           node integration/test-mix-races.cjs
           node integration/test-update-guard.cjs
           node integration/test-pwa-upgrade.cjs
+      - name: Package exact checked-out source for isolated visual QA
+        uses: actions/upload-artifact@v4
+        with:
+          name: arc-owner-source
+          path: |
+            index.html
+            sw.js
+            update-notice.js
+            owner-handoff.js
+            manifest.webmanifest
+            core-street/
+            integration/
+          retention-days: 7
+          if-no-files-found: error
       - name: No installation or signing
         run: echo "Draft-only CI. No deploy, signing, APK, or production writes."
