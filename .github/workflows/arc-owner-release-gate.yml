@@ -19,6 +19,7 @@ jobs:
           node integration/test-mix-races.cjs
           node integration/test-update-guard.cjs
           node integration/test-pwa-upgrade.cjs
+          python3 integration/test-install-arc-txn.py
       - name: Package exact checked-out source for isolated visual QA
         uses: actions/upload-artifact@v4
         with:
