@@ -196,7 +196,7 @@ if(!localStorage.getItem('arcGuideSeen')) setTimeout(openGuide,500);
 let takes=[];let recording=false,recorder=null,stream=null,started=0,timerHandle=null,recordMode='audio';
 let instrumentalFile=null,instrumentalBuffer=null,latestVocalBlob=null,latestVocalLabel='ARC MASTER';
 let __houseEditRevision=0,__houseMixSeq=0,__houseBuildSeq=0;
-let __houseCapturePending=false,__houseRecordingFinalizing=false,__houseMixPending=0,__houseBuildPending=0,__houseUpdateFrozen=false,__houseAcknowledgedSignature=null;
+let __houseCapturePending=false,__houseRecordingFinalizing=false,__houseMixPending=0,__houseBuildPending=0,__houseUpdateFrozen=false,__houseAcknowledgedSignature=null,__houseArmedSignature=null;
 function __houseInvalidate(){__houseEditRevision++;__houseAcknowledgedSignature=null;window.__arcLastMix=null;document.dispatchEvent(new Event('arc:assets-changed'));}
 function revokeUrl(t){if(t&&t.url)try{URL.revokeObjectURL(t.url)}catch(e){}}
 function mediaMarkup(t,i){const safe=escapeHtml(t.name);const preview=t.url?(t.mediaType==='video'?`<video class="media-preview" controls playsinline preload="metadata" src="${t.url}"></video>`:`<audio class="audio" controls preload="metadata" src="${t.url}"></audio>`):'';return `<div class="take"><div style="min-width:0"><b>${safe}</b><br><small>${escapeHtml(t.size||'ready to review')}${t.source==='recorded'?' · recorded':''}</small>${preview}</div><div class="take-actions"><button class="delete-btn" data-delete="${i}" type="button">Delete</button></div></div>`}
@@ -792,11 +792,12 @@ window.ARC_UPDATE_STATE=Object.freeze({
  },
  arm(){
   if(!this.canUpdate().ok)return false;
-  __houseUpdateFrozen=true;
-  if(!this.canUpdate().ok){__houseUpdateFrozen=false;return false;}
+  __houseUpdateFrozen=true;__houseArmedSignature=__houseUpdateSnapshot().signature;
+  if(!this.canUpdate().ok){__houseUpdateFrozen=false;__houseArmedSignature=null;return false;}
   return true;
  },
- disarm(){__houseUpdateFrozen=false;},
+ stillArmed(){const s=__houseUpdateSnapshot();return __houseUpdateFrozen&&!s.active&&__houseArmedSignature===s.signature&&(!s.dirty||s.certified);},
+ disarm(){__houseUpdateFrozen=false;__houseArmedSignature=null;},
  frozen:()=>__houseUpdateFrozen
 });
 window.ARC_OWNER_STUDIO=Object.freeze({
