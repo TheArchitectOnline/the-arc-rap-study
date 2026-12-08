@@ -40,6 +40,8 @@ select.addEventListener('change',()=>{
  setStatus(chosen?'Selected '+chosen.name+'.':'No recording selected (stale or deleted).');
 });
 panel.querySelector('#houseRefresh').addEventListener('click',refresh);
+document.addEventListener('arc:assets-changed',refresh);
+for(const id of ['vocalGainInput','beatGainInput','bpmInput'])document.getElementById(id)?.addEventListener('input',refresh);
 for(const element of ['audioInput','instrumentalInput'])document.getElementById(element)?.addEventListener('change',()=>queueMicrotask(refresh));
 document.addEventListener('click',e=>{
  if(e.target?.matches?.('[data-delete], [data-build], #buildFullTrackBtn, #newBtn'))setTimeout(refresh,120);
