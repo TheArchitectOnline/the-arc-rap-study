@@ -196,7 +196,8 @@ if(!localStorage.getItem('arcGuideSeen')) setTimeout(openGuide,500);
 let takes=[];let recording=false,recorder=null,stream=null,started=0,timerHandle=null,recordMode='audio';
 let instrumentalFile=null,instrumentalBuffer=null,latestVocalBlob=null,latestVocalLabel='ARC MASTER';
 let __houseEditRevision=0,__houseMixSeq=0,__houseBuildSeq=0;
-function __houseInvalidate(){__houseEditRevision++;window.__arcLastMix=null;document.dispatchEvent(new Event('arc:assets-changed'));}
+let __houseCapturePending=false,__houseRecordingFinalizing=false,__houseMixPending=0,__houseBuildPending=0,__houseUpdateFrozen=false,__houseAcknowledgedSignature=null;
+function __houseInvalidate(){__houseEditRevision++;__houseAcknowledgedSignature=null;window.__arcLastMix=null;document.dispatchEvent(new Event('arc:assets-changed'));}
 function revokeUrl(t){if(t&&t.url)try{URL.revokeObjectURL(t.url)}catch(e){}}
 function mediaMarkup(t,i){const safe=escapeHtml(t.name);const preview=t.url?(t.mediaType==='video'?`<video class="media-preview" controls playsinline preload="metadata" src="${t.url}"></video>`:`<audio class="audio" controls preload="metadata" src="${t.url}"></audio>`):'';return `<div class="take"><div style="min-width:0"><b>${safe}</b><br><small>${escapeHtml(t.size||'ready to review')}${t.source==='recorded'?' · recorded':''}</small>${preview}</div><div class="take-actions"><button class="delete-btn" data-delete="${i}" type="button">Delete</button></div></div>`}
 function renderTakes(){const box=$('takes');box.innerHTML=takes.length?takes.map(mediaMarkup).join(''):'<div class="muted">No takes yet. Throw something in.</div>';box.querySelectorAll('[data-delete]').forEach(btn=>btn.onclick=()=>deleteTake(Number(btn.dataset.delete)))}
@@ -562,6 +563,8 @@ function beatActionHtml(){
 }
 async function buildFullTrackWithBeat(){
   if(!(instrumentalBuffer||window.arcBeatElement)||!latestVocalBlob)return;
+  if(__houseUpdateFrozen)return;
+  __houseMixPending++;
   const status=$('beatBuildStatus'); if(status) status.textContent='Finding the pocket…';
   const revision=__houseEditRevision,seq=++__houseMixSeq,vocalSource=latestVocalBlob,beatSource=instrumentalFile,beatPCM=instrumentalBuffer,beatElement=window.arcBeatElement,initialControls=__houseMixControls();
   const isCurrent=()=>seq===__houseMixSeq&&revision===__houseEditRevision&&vocalSource===latestVocalBlob&&beatSource===instrumentalFile&&beatPCM===instrumentalBuffer&&beatElement===window.arcBeatElement;
@@ -595,7 +598,7 @@ async function buildFullTrackWithBeat(){
   }catch(e){
     console.error('ARC BEAT MIX ERROR',e);
     if(status) status.textContent='Beat mix failed: '+(e?.message||String(e));
-  }
+  }finally{__houseMixPending--;}
 }
 function attachBeatAction(){
   const b=$('buildFullTrackBtn');if(b)b.onclick=buildFullTrackWithBeat;
@@ -606,13 +609,15 @@ function renderGridPreview(){
   $('gridPreview').innerHTML=`<b>${bpm} BPM · ${beats} beats</b><div class="muted">One beat = ${beatSec.toFixed(3)} seconds. ${(instrumentalBuffer||window.arcBeatElement)?'The beat is loaded and can be used as the instrumental bed. ARC can build the vocal + beat track.':'Upload an instrumental to let ARC build a vocal + beat track.'}</div>${beatNote}<div class="grid-bars">${Array.from({length:beats},(_,i)=>`<span>${i+1}</span>`).join('')}</div>`; $('gridPreview').classList.add('show'); if($('beatActionArea')){$('beatActionArea').innerHTML=beatActionHtml();attachBeatAction();}
 }
 async function buildProfile(profile){
+  if(__houseUpdateFrozen)return;
   if(!analysisResults.length){$('buildOutput').innerHTML='<div class="output"><h4>Add and analyse some takes first.</h4></div>';return;}
   const pool=takePool(); if(!pool.length)return;
+  __houseBuildPending++;
   const label=profile==='Beast'?'THE HEART OF THE BEAST':'ARC '+profile.toUpperCase()+' BUILD';
   $('buildOutput').innerHTML=`<div class="output"><h4>${label}</h4><p>Let me do my thing — I’m comparing the selected real recordings section by section. No synthetic voice is added.</p><div class="muted">Building…</div></div>`;
   $('buildCard').scrollIntoView({behavior:'smooth',block:'center'});$('analysisState').textContent=profile==='Beast'?'Finding the heart of the beast…':'Building the strongest '+profile+' version…';
   await new Promise(r=>setTimeout(r,30));
-  try{const plan=buildSectionPlan(pool,profile);compSections=plan;const blob=await stitchPlan(plan,.06),url=URL.createObjectURL(blob);latestVocalBlob=blob;__houseInvalidate();latestVocalLabel=profile==='Beast'?'THE HEART OF THE BEAST':'ARC '+profile.toUpperCase()+' MASTER';const title=profile==='Beast'?'THE HEART OF THE BEAST':'ARC '+profile.toUpperCase()+' MASTER';const note=profile==='Beast'?'One master assembled from Clean + Hard + Real strengths across your selected recordings.':'One assembled performance built from the strongest measured '+profile+' sections in your selected recordings.';$('buildOutput').innerHTML=`<div class="master-card"><h4>${profile==='Beast'?'🐺 ':''}${title}</h4><p>${note}</p><audio class="audio" controls src="${url}"></audio>${renderCompPlan(plan,profile)}<div style="margin-top:10px"><a class="mini-btn" style="display:inline-block;text-decoration:none" href="${url}" download="${profile==='Beast'?'ARC_BEAST_MASTER':'ARC_'+profile.toUpperCase()+'_MASTER'}.wav">Save this build</a></div><div class="muted" style="margin-top:8px">Acoustic comp prototype: section choices are based on recorded signal characteristics. Word-level matching is only claimed when verified timestamps are supplied.</div>${beatActionHtml()}</div>`;$('analysisState').textContent=profile==='Beast'?'Master built — listen to the heart of the beast.':'Build ready — listen and decide.';}catch(e){console.error('ARC BUILD ERROR',e);$('buildOutput').innerHTML=`<div class="output"><h4>I hit a build problem.</h4><p>${escapeHtml(e?.message||String(e))}</p><p class="muted">Nothing was changed in your original recordings. Run Analyse again if you changed the build pool.</p></div>`;$('analysisState').textContent='Build failed.';}
+  try{const plan=buildSectionPlan(pool,profile);compSections=plan;const blob=await stitchPlan(plan,.06),url=URL.createObjectURL(blob);latestVocalBlob=blob;__houseInvalidate();latestVocalLabel=profile==='Beast'?'THE HEART OF THE BEAST':'ARC '+profile.toUpperCase()+' MASTER';const title=profile==='Beast'?'THE HEART OF THE BEAST':'ARC '+profile.toUpperCase()+' MASTER';const note=profile==='Beast'?'One master assembled from Clean + Hard + Real strengths across your selected recordings.':'One assembled performance built from the strongest measured '+profile+' sections in your selected recordings.';$('buildOutput').innerHTML=`<div class="master-card"><h4>${profile==='Beast'?'🐺 ':''}${title}</h4><p>${note}</p><audio class="audio" controls src="${url}"></audio>${renderCompPlan(plan,profile)}<div style="margin-top:10px"><a class="mini-btn" style="display:inline-block;text-decoration:none" href="${url}" download="${profile==='Beast'?'ARC_BEAST_MASTER':'ARC_'+profile.toUpperCase()+'_MASTER'}.wav">Save this build</a></div><div class="muted" style="margin-top:8px">Acoustic comp prototype: section choices are based on recorded signal characteristics. Word-level matching is only claimed when verified timestamps are supplied.</div>${beatActionHtml()}</div>`;$('analysisState').textContent=profile==='Beast'?'Master built — listen to the heart of the beast.':'Build ready — listen and decide.';}catch(e){console.error('ARC BUILD ERROR',e);$('buildOutput').innerHTML=`<div class="output"><h4>I hit a build problem.</h4><p>${escapeHtml(e?.message||String(e))}</p><p class="muted">Nothing was changed in your original recordings. Run Analyse again if you changed the build pool.</p></div>`;$('analysisState').textContent='Build failed.';}finally{__houseBuildPending--;}
 }
 let artistOverrides={};
 function updateOverrideRows(){
@@ -710,12 +715,13 @@ async function requestMicPermission(mode){
     };
   });
 }
-async function startRecording(mode){if(recording)return;recordMode=mode;
+async function startRecording(mode){if(recording)return;if(__houseUpdateFrozen){$('recordStatus').textContent='Update armed. Finish update or choose Later before recording.';return;}__houseCapturePending=true;try{recordMode=mode;
   if(!window.isSecureContext){$('recordStatus').textContent='Nearly there — the mic needs ARC to be opened from a secure web address (https).';return}
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('recordStatus').textContent='This browser can’t access the microphone here. Try opening ARC from a secure site.';return}
   const ok=await requestMicPermission(mode); if(!ok){$('recordStatus').textContent='All good — mic is off. You can upload instead.';return}
-  try{const constraints=mode==='video'?{audio:true,video:{facingMode:'user'}}:{audio:true};stream=await navigator.mediaDevices.getUserMedia(constraints);let options={};if(MediaRecorder.isTypeSupported(mode==='video'?'video/webm;codecs=vp9,opus':'audio/webm;codecs=opus'))options.mimeType=mode==='video'?'video/webm;codecs=vp9,opus':'audio/webm;codecs=opus';recorder=new MediaRecorder(stream,options);const chunks=[];recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};recorder.onstop=()=>{const blob=new Blob(chunks,{type:recorder.mimeType|| (mode==='video'?'video/webm':'audio/webm')});const url=URL.createObjectURL(blob);const num=takes.length+1;takes.push({name:mode==='video'?`ARC Video ${num}`:`ARC Vocal ${num}`,size:(blob.size/1024).toFixed(0)+' KB',url,mediaType:mode,source:'recorded'});renderTakes();updateReady();$('recordStatus').textContent=mode==='video'?'Got it. Video is right there.':'Got it. Nice one.';if(mode==='video'){const vids=document.querySelectorAll('#takes video');const v=vids[vids.length-1];if(v)v.play().catch(()=>{})}};recorder.start(250);recording=true;started=Date.now();$('recordBtn').textContent='Stop vocal';$('recordVideoBtn').textContent='Stop video';$('recordStatus').textContent=mode==='video'?'I’m watching…':'I’m listening…';timerHandle=setInterval(()=>{let sec=Math.floor((Date.now()-started)/1000);$('timer').textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0')},250)}catch(e){$('recordStatus').textContent=mode==='video'?'Camera/mic permission is off — check browser permissions and try again.':'Mic permission is off — check browser permissions and try again.'}}
-function stopRecording(){if(!recording||!recorder)return;recorder.stop();if(stream)stream.getTracks().forEach(t=>t.stop());recording=false;clearInterval(timerHandle);timerHandle=null;$('recordBtn').textContent='Record vocal';$('recordVideoBtn').textContent='Record video';$('timer').textContent='00:00'}
+  try{const constraints=mode==='video'?{audio:true,video:{facingMode:'user'}}:{audio:true};stream=await navigator.mediaDevices.getUserMedia(constraints);if(__houseUpdateFrozen){stream.getTracks().forEach(t=>t.stop());throw Error('Update armed');}let options={};if(MediaRecorder.isTypeSupported(mode==='video'?'video/webm;codecs=vp9,opus':'audio/webm;codecs=opus'))options.mimeType=mode==='video'?'video/webm;codecs=vp9,opus':'audio/webm;codecs=opus';recorder=new MediaRecorder(stream,options);const chunks=[];recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};recorder.onstop=()=>{const blob=new Blob(chunks,{type:recorder.mimeType|| (mode==='video'?'video/webm':'audio/webm')});const url=URL.createObjectURL(blob);const num=takes.length+1;takes.push({name:mode==='video'?`ARC Video ${num}`:`ARC Vocal ${num}`,size:(blob.size/1024).toFixed(0)+' KB',url,mediaType:mode,source:'recorded'});__houseRecordingFinalizing=false;__houseInvalidate();renderTakes();updateReady();$('recordStatus').textContent=mode==='video'?'Got it. Video is right there.':'Got it. Nice one.';if(mode==='video'){const vids=document.querySelectorAll('#takes video');const v=vids[vids.length-1];if(v)v.play().catch(()=>{})}};recorder.start(250);recording=true;started=Date.now();$('recordBtn').textContent='Stop vocal';$('recordVideoBtn').textContent='Stop video';$('recordStatus').textContent=mode==='video'?'I’m watching…':'I’m listening…';timerHandle=setInterval(()=>{let sec=Math.floor((Date.now()-started)/1000);$('timer').textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0')},250)}catch(e){$('recordStatus').textContent=mode==='video'?'Camera/mic permission is off — check browser permissions and try again.':'Mic permission is off — check browser permissions and try again.'}}finally{__houseCapturePending=false;}
+}
+function stopRecording(){if(!recording||!recorder)return;__houseRecordingFinalizing=true;recorder.stop();if(stream)stream.getTracks().forEach(t=>t.stop());recording=false;clearInterval(timerHandle);timerHandle=null;$('recordBtn').textContent='Record vocal';$('recordVideoBtn').textContent='Record video';$('timer').textContent='00:00'}
 $('recordBtn').onclick=()=>recording?(recordMode==='audio'?stopRecording():null):startRecording('audio');
 $('recordVideoBtn').onclick=()=>recording?(recordMode==='video'?stopRecording():null):startRecording('video');
 $('analyseBtn').onclick=runRealAnalysis;
@@ -762,6 +768,37 @@ $('notNowBtn').onclick=()=>alert('Sweet. Keep cooking. Premium will still be her
  * Explicit source IDs, never first-take or most-recent-mix fallback. */
 const __houseIds=new WeakMap();let __houseCounter=0;
 function __houseId(o,prefix){if(!o)return null;if(!__houseIds.has(o))__houseIds.set(o,prefix+'-'+(++__houseCounter));return __houseIds.get(o);}
+/* Owner update guard is part of the existing ARC closure; no duplicate app state. */
+function __houseUpdateSnapshot(){
+ const active=Boolean(recording||recorder?.state==='recording'||__houseCapturePending||__houseRecordingFinalizing||__houseMixPending||__houseBuildPending);
+ const sourceIds=takes.map(t=>__houseId(t,'take')).join(',');
+ const signature=[sourceIds,__houseId(latestVocalBlob,'build')||'',__houseId(window.__arcLastMix?.blob,'mix')||'',
+  __houseId(instrumentalFile,'beatfile')||'',__houseId(instrumentalBuffer,'beatpcm')||'',__houseEditRevision,__houseMixSeq,
+  __houseMixControls()].join('|');
+ const dirty=Boolean(takes.length||latestVocalBlob||window.__arcLastMix||instrumentalFile);
+ return {active,dirty,signature,sourceCount:takes.length,mixPending:__houseMixPending,buildPending:__houseBuildPending,recording:Boolean(recording||__houseCapturePending||__houseRecordingFinalizing),certified:__houseAcknowledgedSignature===signature};
+}
+window.ARC_UPDATE_STATE=Object.freeze({
+ snapshot:__houseUpdateSnapshot,
+ certify(){
+  const s=__houseUpdateSnapshot();
+  if(s.active) return {ok:false,reason:'Recording, vocal build or mix is still active.'};
+  __houseAcknowledgedSignature=s.signature;
+  return {ok:true,sourceCount:s.sourceCount};
+ },
+ canUpdate(){
+  const s=__houseUpdateSnapshot();
+  return {ok:!s.active&&(!s.dirty||s.certified),reason:s.active?'A recording or processing task is active.':s.dirty&&!s.certified?'Session media is not confirmed exported.':null};
+ },
+ arm(){
+  if(!this.canUpdate().ok)return false;
+  __houseUpdateFrozen=true;
+  if(!this.canUpdate().ok){__houseUpdateFrozen=false;return false;}
+  return true;
+ },
+ disarm(){__houseUpdateFrozen=false;},
+ frozen:()=>__houseUpdateFrozen
+});
 window.ARC_OWNER_STUDIO=Object.freeze({
  sources(){
   const rows=[];
