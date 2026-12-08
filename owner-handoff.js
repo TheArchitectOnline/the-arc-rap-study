@@ -54,13 +54,14 @@ function releaseDownload(){if(downloadUrl){URL.revokeObjectURL(downloadUrl);down
 panel.querySelector('#houseSaveAudio').addEventListener('click',async()=>{
  if(operation)return;operation=true;
  try{
-   const x=choice(),blob=await bytesFor(x);
-   api.resolve(x.id,x.identity);
+   const x=choice();
    let handle=null;
    if(window.isSecureContext&&typeof showSaveFilePicker==='function'){
      try{handle=await showSaveFilePicker({suggestedName:x.name})}
      catch(e){if(e.name==='AbortError'){setStatus('Save cancelled. Audio unchanged.');return;}throw e;}
    }
+   const blob=await bytesFor(x);
+   api.resolve(x.id,x.identity);
    releaseDownload();downloadUrl=URL.createObjectURL(blob);
    const link=document.createElement('a');link.href=downloadUrl;link.download=x.name;link.textContent='Download '+x.name+' ('+blob.size+' bytes)';
    area.replaceChildren(link);
