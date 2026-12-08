@@ -3,7 +3,7 @@ const ARC_CACHE_PREFIX='house-arc-static-';
 const ARC_CACHE=ARC_CACHE_PREFIX+'2.54';
 const ARC_LEGACY=/^arc-v[0-9]+(?:-[0-9]+)*-live$/;
 const SCOPE=new URL(self.registration.scope);
-const STATIC_FILES=new Set(['manifest.webmanifest','owner-handoff.js','update-notice.js','core-street/owner-refinement.css']);
+const STATIC_FILES=new Set(['manifest.webmanifest','owner-handoff.js','update-notice.js','core-street/owner-refinement.css','core-street/studio-depth.css']);
 const isInScope=url=>url.origin===SCOPE.origin&&url.pathname.startsWith(SCOPE.pathname);
 function eligible(req){const u=new URL(req.url);return req.method==='GET'&&req.mode!=='navigate'&&isInScope(u)&&!u.search&&STATIC_FILES.has(u.pathname.slice(SCOPE.pathname.length));}
 self.addEventListener('install',e=>e.waitUntil(Promise.resolve()));
