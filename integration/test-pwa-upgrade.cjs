@@ -1,8 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-const previous="const CACHE = 'arc-v2-52-live';\nself.addEventListener('install', event => {self.skipWaiting();});\nself.addEventListener('activate', event => {event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE).map(key => caches.delete(key))).then(() => self.clients.claim())));});\nself.addEventListener('fetch', event => {if(event.request.method !== 'GET') return;event.respondWith(fetch(event.request).then(response => {const copy=response.clone();caches.open(CACHE).then(cache => cache.put(event.request, copy));return response;}).catch(() => caches.match(event.request)));});";
-// This string is the original observed sw.js v2.52 behavior; the new worker source is loaded unchanged from artifact.
-const source=fs.readFileSync(__dirname+'/../src/sw.js','utf8');
+const previous=fs.readFileSync(__dirname+'/fixtures/arc-sw-v2.52.js','utf8');
+const source=fs.readFileSync(__dirname+'/../sw.js','utf8');
 let checks=0;function pass(ok,why){assert(ok,why);checks++}
 function fixture(old=false){
  const store=new Map([['arc-v2-52-live',new Map()],['soul-project-vault-v01',new Map()],['reflection-v4-cache',new Map()],['house-auth-cache',new Map()],['house-arc-static-2.53',new Map()],['arc-video-custom',new Map()]]);
