@@ -790,8 +790,9 @@ window.ARC_OWNER_STUDIO=Object.freeze({
 function __houseMixControls(){return [Number($('vocalGainInput')?.value),Number($('beatGainInput')?.value),Number($('bpmInput')?.value),__houseId(instrumentalFile,'instrumental')||'',__houseId(instrumentalBuffer,'pcm')||'',__houseId(window.arcBeatElement,'media')||''].join('|')}
 </script>
 <script>
-if('serviceWorker' in navigator && window.isSecureContext){navigator.serviceWorker.register('./sw.js?v=2.52',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});}
+if('serviceWorker' in navigator && window.isSecureContext){navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});}
 </script>
 <script src="../reflection/assets/soul-vault.js"></script>
 <script src="owner-handoff.js"></script>
+<script src="update-notice.js" defer></script>
 </body></html>
