@@ -773,9 +773,9 @@ window.ARC_OWNER_STUDIO=Object.freeze({
  async forSoul(x){
   const blob=x.blob||(await (await fetch(x.url)).blob());
   if(!blob?.size)throw Error('No audio bytes to transfer.');
-  if(/\\.(wav|mp3)$/i.test(x.name))return {blob,name:x.name};
+  if(/\.(wav|mp3)$/i.test(x.name))return {blob,name:x.name};
   const decoded=await decodeBlobAudio(blob),pcm=audioBufferToWav(decoded);
-  return {blob:pcm,name:x.name.replace(/\\.[^.]+$/,'').replace(/[^a-zA-Z0-9._ -]/g,'_')+'_ARC_TRANSFER.wav'};
+  return {blob:pcm,name:x.name.replace(/\.[^.]+$/,'').replace(/[^a-zA-Z0-9._ -]/g,'_')+'_ARC_TRANSFER.wav'};
  }
 });
 function __houseMixControls(){return [Number($('vocalGainInput')?.value),Number($('beatGainInput')?.value),Number($('bpmInput')?.value),instrumentalFile?.name||'',instrumentalFile?.size||0].join('|')}
