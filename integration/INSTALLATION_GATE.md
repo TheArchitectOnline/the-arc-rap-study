@@ -55,3 +55,13 @@ Chromium command-line navigation to the isolated local server was attempted but 
 Before any authorised change, save the original route files and host configuration under a private versioned snapshot. Remove the candidate `owner-handoff.js` inclusion, restore original ARC index, and remove *only* the ARC SOUL arrival snippet from SOUL's Vault closure. Roll back deployment to the recorded prior revision. Preserve existing SOUL Vault IndexedDB/OPFS, guest accounts, source recordings, accepted mixes and keys: **never clear local storage or revoke permissions as rollback**. Verify ARC import/playback, SOUL, MASH, REFLECTION and HØUSE guest entrance after rollback.
 
 No merge, production deploy, charging, signing or commercial publication in this PR.
+
+
+## CØRE STREET studio identity — visual-only staged refinement (8 December)
+The ARC draft now includes `core-street/owner-refinement.css`, with a compact embedded derivative of the exact SHA-verified 10-item CØRE STREET TYPOGRAPHY UI ART source. `index.html` loads this sheet through one removable `<link>`; ARC's original audio/selection/Vault runtime logic is not intentionally changed by this styling commit. The day appearance follows the operating system's light color scheme; night is the default.
+
+Do **not** promote the full local preview snapshot as the current private entrance: it is a local representation of previously recovered First Edition + ARC + MASH + REFLECTION sources, not a verified current deployment. For HØUSE, SOUL, MASH, REFLECTION and MATTER, the staged styles are overlays and must be applied to their *own confirmed authoritative source* with backups and per-instrument QA, not through a new unified template.
+
+Acceptance: locally emulated 1365×850 desktop, 1848×1152 / 1152×1848 tablet class, 412×915 Android portrait and 915×412 landscape. Static rendered screenshots use separately decoded real WAV fixture. Rendering without instrument runtime does **not** establish recording/export functional acceptance, physical-device acceptance or hosted owner acceptance. The ARC 412px overflow was corrected; original script and control counts were unchanged in the locally staged representative pages. Repeat exact committed source-level regression tests and owner-branch functional smoke after installation; do not assume CI from CSS inspection.
+
+Rollback: remove only the CØRE STREET link from original ARC HTML and the added `core-street/owner-refinement.css`; preserve all recordings, IndexedDB, OPFS and accepted designs. The original archive SHA is `692c17b672f3006732d3bc853684e18799fa150f5935c8c8b94d81bc140ad8c3`.
