@@ -13,7 +13,7 @@ async function scenario(kind){
  const source=new Blob(['vocal']),settings={bpmInput:{value:'120'},vocalGainInput:{value:'1'},beatGainInput:{value:'0.45'}};
  let state='';const status={set textContent(v){state=v}};
  const ctx={window:{arcBeatElement:null},instrumentalFile:beatA,instrumentalBuffer:{duration:1},latestVocalBlob:source,
- __houseEditRevision:0,__houseMixSeq:0,Blob,console:{error:()=>{}},Error,Event:class Event{constructor(type){this.type=type}},document:{querySelector:()=>null,dispatchEvent:()=>{}},
+ __houseEditRevision:0,__houseMixSeq:0,__houseMixPending:0,__houseUpdateFrozen:false,Blob,console:{error:()=>{}},Error,Event:class Event{constructor(type){this.type=type}},document:{querySelector:()=>null,dispatchEvent:()=>{}},
  $:id=>id==='beatBuildStatus'?status:settings[id],
  decodeBlobAudio:()=>held,fmtSec:()=> '0:00',mixVocalWithBeat:()=>({_vocalStart:0}),audioBufferToWav:()=>new Blob(['PCM']),
  URL:{createObjectURL:()=> 'blob:mix'},__houseMixControls:()=>String(settings.beatGainInput.value)+'|'+(ctx.instrumentalFile===beatA?'A':'B')+'|'+(ctx.latestVocalBlob===source?'old':'new')};
