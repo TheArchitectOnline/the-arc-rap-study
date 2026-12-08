@@ -750,12 +750,23 @@ $('premiumBtn').onclick=()=>{$('overrideCard').scrollIntoView({behavior:'smooth'
 $('notNowBtn').onclick=()=>alert('Sweet. Keep cooking. Premium will still be here if you ever want it.');
 
 /* HØUSE owner handoff adapter: existing ARC assets, no reproduction or automatic processing. */
-window.ARC_OWNER_STUDIO=Object.freeze({candidate(){
- if(window.__arcLastMix?.blob)return window.__arcLastMix;
- if(latestVocalBlob)return {blob:latestVocalBlob,name:'ARC_VOCAL_BUILD.wav'};
- const take=takes.find(t=>t.mediaType==='audio'&&t.url);
- return take?{url:take.url,name:take.name}:null;
-}});
+window.ARC_OWNER_STUDIO=Object.freeze({
+ candidate(){
+  if(window.__arcLastMix?.blob)return window.__arcLastMix;
+  if(latestVocalBlob)return {blob:latestVocalBlob,name:'ARC_VOCAL_BUILD.wav'};
+  const take=takes.find(t=>t.mediaType==='audio'&&t.url);
+  return take?{url:take.url,name:take.name}:null;
+ },
+ async forSoul(x){
+  const blob=x.blob||(await (await fetch(x.url)).blob());
+  if(!blob?.size)throw Error('No audio bytes to transfer.');
+  if(/\.(wav|mp3)$/i.test(x.name))return {blob,name:x.name};
+  const decoded=await decodeBlobAudio(blob);
+  const pcm=audioBufferToWav(decoded);
+  const name=x.name.replace(/\.[^.]+$/,'').replace(/[^a-zA-Z0-9._ -]/g,'_')+'_ARC_TRANSFER.wav';
+  return {blob:pcm,name};
+ }
+});
 </script>
 <script>
 if('serviceWorker' in navigator && window.isSecureContext){navigator.serviceWorker.register('./sw.js?v=2.52',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});}
