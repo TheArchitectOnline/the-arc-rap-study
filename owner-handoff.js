@@ -72,11 +72,11 @@
   panel.querySelector('#houseSoulTransfer').addEventListener('click',async()=>{
     const button=panel.querySelector('#houseSoulTransfer');button.disabled=true;
     try{
-      const x=candidate(),blob=await blobFor(x);
-      if(!/\.(wav|mp3)$/i.test(x.name))throw Error('SOUL Vault accepts WAV/MP3 only; save or convert a valid audio source before transfer.');
+      const x=candidate();
       if(!window.isSecureContext||!window.SoulProjectVault)throw Error('SOUL Vault requires the same secure HØUSE origin. Save audio and import it manually in SOUL.');
+      const prepared=await api.forSoul(x),blob=prepared.blob;
       const vault=await SoulProjectVault.open();
-      const file=new File([blob],x.name,{type:/\.mp3$/i.test(x.name)?'audio/mpeg':'audio/wav'});
+      const file=new File([blob],prepared.name,{type:/\.mp3$/i.test(prepared.name)?'audio/mpeg':'audio/wav'});
       const created=await vault.importSource(file);
       const verification=await vault.verifyAsset(created.asset.id);
       if(verification.availability!=='available')throw Error('The imported asset did not pass Vault verification.');
