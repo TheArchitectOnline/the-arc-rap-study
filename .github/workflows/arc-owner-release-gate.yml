@@ -1,0 +1,23 @@
+name: ARC owner release safety (draft only)
+on:
+  push:
+    branches: [house-owner-handoff-20261208]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-regressions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Source safety regressions
+        run: |
+          node --version
+          node integration/test-owner-selection.cjs
+          node integration/test-soul-arrival.cjs
+          node integration/test-mix-races.cjs
+          node integration/test-update-guard.cjs
+          node integration/test-pwa-upgrade.cjs
+      - name: No installation or signing
+        run: echo "Draft-only CI. No deploy, signing, APK, or production writes."
