@@ -30,14 +30,17 @@ button,.btn,.mini-btn,.mode-btn,.recordrow button,.export-btn,[role=button],.pro
 input[type='range']{min-height:44px}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #e7c992!important;outline-offset:2px}
 @media (min-width:980px){
- .shell{display:grid!important;grid-template-columns:minmax(0,1.16fr) minmax(370px,.84fr);grid-template-areas:'nav nav' 'hero hero' 'mode mode' 'intro intro' 'record master' 'analyse master' 'choose master' 'build master' 'override finish' 'mash save' 'feedback feedback' 'footer footer';align-items:start;column-gap:10px;row-gap:8px;padding:11px 16px 35px!important}
- .shell>.topbar{grid-area:nav}.shell>.hero{grid-area:hero}.shell>#modeChoice{grid-area:mode}.shell>.intro{grid-area:intro}
- #recordCard{grid-area:record}#analyseCard{grid-area:analyse}#chooseCard{grid-area:choose}#buildCard{grid-area:build}#overrideCard{grid-area:override}
- #masterControlCard{grid-area:master;position:sticky!important;top:9px!important;align-self:start!important;z-index:3;max-height:calc(100vh - 18px);overflow:auto;scrollbar-width:thin}
- #finishCard{grid-area:finish}#saveCard{grid-area:save}#mashupCard{grid-area:mash}#feedbackCard{grid-area:feedback}.shell>.footer{grid-area:footer}
+ .shell{display:grid!important;grid-template-columns:minmax(0,.88fr) minmax(440px,1.12fr);grid-template-areas:'nav nav' 'hero hero' 'intro intro' 'project record' 'analyse record' 'choose record' 'build record' 'semantic override' 'premium premium' 'footer footer';align-items:start;column-gap:11px;row-gap:9px;padding:11px 16px 35px!important}
+ .shell>.topbar{grid-area:nav}.shell>.hero{grid-area:hero}.shell>.intro{grid-area:intro}
+ #projectCard{grid-area:project}#recordCard{grid-area:record;position:sticky!important;top:9px!important;align-self:start!important;max-height:calc(100vh - 18px);overflow:auto;scrollbar-width:thin;z-index:4}
+ #analyseCard{grid-area:analyse}#chooseCard{grid-area:choose}#buildCard{grid-area:build}#semanticCard{grid-area:semantic}#overrideCard{grid-area:override}#premiumCard{grid-area:premium}.shell>.footer{grid-area:footer}
  #ownerHandoffPanel{grid-column:1/-1}
  .shell .card{margin-top:0!important}
 }
 @media(max-width:979px){.hero::before{width:30%!important}.hero h1,.hero .hero-copy,.hero .hero-row{max-width:73%}#masterControlCard{position:relative!important}}
 @media(max-width:520px){.shell{padding:8px!important}.hero{display:block!important;min-height:94px!important;padding:9px 12px!important}.hero .hero-copy,.hero .hero-row{display:none!important}.hero h1{max-width:74%;margin:0!important}.arc-title{font-size:clamp(39px,13vw,60px)!important}.hero .script{font-size:20px!important;margin:0 0 0 8px!important}.hero::before{width:32%!important}.card{margin-top:8px!important}.recordrow{display:flex;flex-wrap:wrap;gap:7px}.recordrow button{min-width:44px!important}.shell:before{border-radius:12px}.master-transport{position:sticky!important;bottom:0}}
 @media(prefers-color-scheme:light){.hero,#recordCard,#masterControlCard,#buildCard{color:#f9f0e6!important;background-color:#171317!important}#recordCard h3,#masterControlCard h3,#buildCard h3{color:#f9f0e6!important}.shell:before{border-color:#b2a293}#ownerHandoffPanel{background:#241920!important;color:#f7f0e5!important}}
+
+/* Core working-surface position: the record/transport console owns the dominant desktop column. */
+#projectCard,#analyseCard,#chooseCard,#semanticCard,#overrideCard,#premiumCard{border:1px solid #67504e!important;box-shadow:inset 0 0 0 1px rgba(205,183,150,.09)!important}
+@media(max-width:520px){html,body{overflow-x:clip!important}.shell,.shell>*{min-width:0!important;max-width:100%!important;box-sizing:border-box!important}#recordCard .recordrow, #recordCard input[type=file]{min-width:0!important;max-width:100%!important}}
