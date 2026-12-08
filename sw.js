@@ -3,7 +3,7 @@
  */
 const ARC_CACHE_PREFIX = 'house-arc-static-';
 const ARC_CACHE = ARC_CACHE_PREFIX + '2.53';
-const ARC_LEGACY_PREFIX = 'arc-v';
+const ARC_LEGACY = /^arc-v[0-9]+(?:-[0-9]+)*-live$/;
 const SCOPE = new URL(self.registration.scope);
 const STATIC_FILES = new Set([
   'manifest.webmanifest',
@@ -35,7 +35,7 @@ self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
     const obsolete = keys.filter(key => key !== ARC_CACHE &&
-      (key.startsWith(ARC_CACHE_PREFIX) || key.startsWith(ARC_LEGACY_PREFIX)));
+      (key.startsWith(ARC_CACHE_PREFIX) || ARC_LEGACY.test(key)));
     await Promise.all(obsolete.map(key => caches.delete(key)));
     await self.clients.claim();
   })());
@@ -53,8 +53,10 @@ self.addEventListener('fetch', event => {
       const cc = response.headers && response.headers.get('Cache-Control') || '';
       if (response.ok && response.type !== 'opaque' &&
           !/(?:no-store|private)/i.test(cc)) {
-        const cache = await caches.open(ARC_CACHE);
-        await cache.put(request, response.clone());
+        try {
+          const cache = await caches.open(ARC_CACHE);
+          await cache.put(request, response.clone());
+        } catch (_) { /* quota/cache failure must not break live playback or UI */ }
       }
       return response;
     } catch (error) {
