@@ -1,32 +1,39 @@
-# THE HØUSE — Owner ARC → SOUL handoff staging / 8 December 2026
+# HØUSE owner handoff — installation and acceptance gate (8 December 2026)
 
-**Boundary:** existing HØUSE First Edition and ARC, **no new application**, no protected deployment, no auth or payments, no automatic publication. This is a **draft experimental candidate** on branch `house-owner-handoff-20261208`, NOT a live route.
+**This is the existing PR #1 draft. Not a hosted owner entrance. Production, charging, signing and publication remain locked.**
 
-## Sources and authority
-- ARC original `index.html` on `main`: Git blob `b5169bc319a16f56228997afe75221159b33262f`. The branch keeps this app, adds a small adapter and `owner-handoff.js` only. Use exact SHA comparison before adopting.
-- Existing First Edition: `THE-HOUSE-FIRST-EDITION.zip`; `web/soul/index.html`, `web/reflection/assets/soul-vault.js`, `web/reflection/assets/reflection-soul-handoff.js`. SOUL Vault uses origin-scoped IndexedDB+OPFS, immutable source bytes, SHA-256 verification; REFLECTION already imports verified SOUL assets.
-- Earlier R4 user file ID `1vi-C2_cJGL6jgUDK0OYgY5pphvXJ_2R0` returned Drive 404 through this linked account. Do not assume its exact bytes or reconstruct it.
-- Latest refinement checkpoint ID `1h9l8xmE3hL8d5EfJ-Xup-9prQUd6lx22` read; MASH beat precision blocked, REFLECTION 720×1280/30 fps experimental export passed, native SOUL encoder streamed past 131 s but original stall not fully explained.
+## Preserve existing infrastructure
+- ARC original branch main, recorded blob b5169bc319a16f56228997afe75221159b33262f. The draft adds an adapter and owner-handoff.js only to ARC.
+- Use existing HØUSE private guest entrance and HØUSE Key; no new websites, accounts, domains or auth. Snapshot current deployment before changes.
+- Use existing SOUL Project Vault IndexedDB+OPFS and REFLECTION source selector; no second Vault database. Preserve original recordings and 207 MB release archive.
+- MASH precise beat phase is not accepted. SOUL full native encoder and REFLECTION 720x1280 30fps batches remain experimental, not automatically accepted into production.
 
-## Installation into EXISTING private HØUSE project (Codex continuation)
-1. **Do not deploy this GitHub ARC branch or create another Vercel project.** Inspect the existing private guest entrance's real deployment repo and routes. Take a backup/snapshot and confirm HØUSE Key restrictions.
-2. Mount **this original ARC app** as `/arc/` of the **same HTTPS origin** used for First Edition `/soul/` and `/reflection/`. Keep original ARC assets (manifest.webmanifest, sw.js) and its existing behavior; review PWA service-worker registration scope so it cannot take over other instruments.
-3. Ensure actual existing Vault source at `/reflection/assets/soul-vault.js` is served and ARC `owner-handoff.js` is served. ARC branch's HTML expects `../reflection/assets/soul-vault.js` and `owner-handoff.js`.
-4. Patch existing `/soul/index.html` *within its existing Vault closure after `restore(assetId)` is defined* with `integration/SOUL_ARRIVAL_PATCH.js`. It validates the UUID and calls existing `ready` / `restore`; no direct raw-byte route, no new permissions.
-5. Confirm existing `/reflection/` keeps its own original SOUL Vault selector. Keep MASH's **existing route**; the ARC link `../mash/` is only valid if that route is actually present (fix link or hide it if not).
-6. Test via **existing private guest entrance** with owner session: import owner WAV/MP3 in ARC; preview; build vocal; mix with a separate instrumental; save WAV/MP3; check browser download completion and SHA-256; Send to SOUL via verified OPFS+IndexedDB; `arcAssetId` restored on SOUL; KEEP or reject; open REFLECTION vault. Test browser reload, canceled download, corrupt bytes, unsupported codec, low quota, cross-origin denial, and two tabs.
-7. Measure long-audio export (>131 s) without relying on unverified native ARC MP3 encoder; native SOUL processing is preserved and SOUL full-length MP3 encoder stall remains diagnostic, not automatically fixed.
-8. Only after privacy/security and owner acceptance, request explicit separate authorization for **protected production deployment**. Do not merge this draft candidate automatically. No commercial charging/signing.
+## Exact installation candidate (NOT permission to deploy)
+1. Confirm existing private guest entrance repo, HTTPS origin, actual /arc/, /soul/, /mash/ and /reflection/ route map and Key session. Snapshot deployed files and identifiers.
+2. Stage branch ARC index.html and owner-handoff.js into the EXISTING /arc/ route. Keep original ARC MediaRecorder, WAV exporter and instrumental mixing.
+3. Verify /reflection/assets/soul-vault.js is the original same-origin Vault with open/importSource/getAsset/verifyAsset/readAsset and SHA-256 support.
+4. Insert integration/SOUL_ARRIVAL_PATCH.js INSIDE the existing SOUL Vault closure AFTER ready and restore(assetId), not as an external script (private lexical bindings).
+5. Confirm actual route destinations; hide broken links. Keep ARC service worker scoped to /arc/ only, never intercepting /soul/, /mash/, /reflection/.
+6. In protected owner session, import actual recording, explicitly choose take/build/mix, save audio and check download completion, transfer and verify source/project/hash and restore on SOUL, then inspect REFLECTION source. Do not trigger mastering or publication automatically.
+7. Test a second tab, reload, wrong URL identity, corrupted bytes, simulated interrupted writes and low storage; retest long real track. Keep the MASH beat grid off until precision tests pass.
+8. Do not merge or deploy without separate protected production approval and owner acceptance.
 
-## Current measured acceptance
-- Chromium isolated `page.set_content` harness with an actual **8.000 s WAV decoded from existing Bad.mp3**: audio playback advanced to 0.170416 seconds.
-- Browser's explicit download produced 1,536,242 bytes; source and downloaded WAV SHA-256 matched: `2c5d8721e13ba6039b5c091e77ac084cf4c7eabfd97741f5867abcc715102ad6`.
-- Handoff correctly fail-closed in an insecure/off-origin test. No JS page errors in that isolated harness.
-- **Not accepted**: secure same-origin ARC→SOUL end-to-end, ARC on existing owner entrance, hosted download on owner's device, long-track browser mix/export, full production security.
-- Container Chromium navigation to http://127.0.0.1, https:// test origin and file URLs returned `ERR_BLOCKED_BY_ADMINISTRATOR`; only isolated page content worked. This is a **real environment blocker**; do not report full hosted acceptance.
+## Owner-state acceptance gates
+- Two same-name takes must have distinct stable identities; no automatic first-take or previous-mix selection.
+- Deleted selected take requires new explicit selection. New vocal build invalidates the prior mix.
+- Change vocal gain, beat gain or BPM after building a mix: old mix must be marked STALE and transfer refused.
+- Selection change during bytes reading or Vault transfer must refuse redirect; immutable orphan may be left and reported by reconcile without automatic deletion.
+- Source WAV/MP3 validation is based on actual content (RIFF/WAVE or MPEG), not just extension; other playable formats use original ARC decoder/WAV exporter.
+- Verify stored asset.id, projectId, sourceImmutable, SHA-256 and byteLength, then re-verify on SOUL arrival after reload. No fallback to latest asset.
+- Corrupt OPFS bytes must fail verifyAsset/readAsset. Interrupted temp/final writing must leave no metadata commit. Reconcile can report abandoned bytes.
+- Cross-origin or insecure context must fail closed to explicit manual download/import; no cross-origin storage assumption.
+- Run actual full-song import, mix, save, decode and playback tests in owner's browser before protected deployment.
 
-## Safety / custody
-All originals and accepted private release files remain untouched. Branch only (not main), no Vercel production, no permission/auth/charging changes. REFLECTION and SOUL remain the existing instruments. MASH beat grid must remain disabled for precise synchronization.
+## Verified isolated acceptance (not hosted E2E)
+- Actual 1,536,242-byte WAV audio export in isolated Chromium; input/download SHA-256 exact: 2c5d8721e13ba6039b5c091e77ac084cf4c7eabfd97741f5867abcc715102ad6.
+- Original unmodified SOUL Vault in a memory-backed OPFS/metadata harness: 9 tests passed (import, SHA check, reopened instance, wrong ID, corruption, read rejection, interrupted write not committed, abandoned file reporting, second import). This is not browser real-OPFS acceptance.
+- Explicit source-selection adapter mirror VM harness: 10 checks passed, covering identities, deletion, changed gain/new vocal stale mixes, and WAV conversion. Branch exact-source test is integration/test-owner-selection.cjs; GitHub Actions not yet verified.
+- Container Chromium secure-site navigation blocked by administrator; owner-hosted end-to-end test remains OPEN.
 
-## Rollback
-Remove `owner-handoff.js` inclusion and adapter from ARC, and optional SOUL arrival snippet; preserve the original source files and Vault assets. The branch can be discarded without changing production.
+## Rollback exact steps
+Restore previous deployed ARC index.html from snapshot; remove only the added ARC owner-handoff.js inclusion and endpoint; remove added SOUL arrival snippet; confirm original private entrance, ARC import and playback and SOUL/REFLECTION routes. Preserve IndexedDB/OPFS and original audio. Never wipe source storage as a rollback.
