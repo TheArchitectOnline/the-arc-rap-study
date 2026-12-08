@@ -3,7 +3,7 @@ const ARC_CACHE_PREFIX='house-arc-static-';
 const ARC_CACHE=ARC_CACHE_PREFIX+'2.54';
 const ARC_LEGACY=/^arc-v[0-9]+(?:-[0-9]+)*-live$/;
 const SCOPE=new URL(self.registration.scope);
-const STATIC_FILES=new Set(['manifest.webmanifest','owner-handoff.js','update-notice.js','core-street/owner-refinement.css','core-street/studio-depth.css']);
+const STATIC_FILES=new Set(['manifest.webmanifest','owner-handoff.js','update-notice.js','core-street/owner-refinement.css']);
 const isInScope=url=>url.origin===SCOPE.origin&&url.pathname.startsWith(SCOPE.pathname);
 function eligible(req){const u=new URL(req.url);return req.method==='GET'&&req.mode!=='navigate'&&isInScope(u)&&!u.search&&STATIC_FILES.has(u.pathname.slice(SCOPE.pathname.length));}
 self.addEventListener('install',e=>e.waitUntil(Promise.resolve()));
@@ -26,8 +26,11 @@ self.addEventListener('message',event=>{
   const nonce=String(Date.now())+'-'+Math.random().toString(36).slice(2);
   const results=await Promise.all(scoped.map(c=>probe(c,nonce)));
   const firstFailure=results.find(r=>!r.ok);
-  const commits=firstFailure?[]:await Promise.all(scoped.map(c=>probe(c,nonce+'-commit','ARC_UPDATE_COMMIT_PROBE')));
-  const fail=firstFailure||commits.find(r=>!r.ok);
+  const secondList=firstFailure?[]:(await self.clients.matchAll({type:'window',includeUncontrolled:true})).filter(c=>{try{return isInScope(new URL(c.url))}catch(_){return false}});
+  const originalIds=scoped.map(c=>c.id).sort().join('|'),secondIds=secondList.map(c=>c.id).sort().join('|');
+  const tabsChanged=!firstFailure&&originalIds!==secondIds;
+  const commits=firstFailure||tabsChanged?[]:await Promise.all(secondList.map(c=>probe(c,nonce+'-commit','ARC_UPDATE_COMMIT_PROBE')));
+  const fail=firstFailure||(tabsChanged?{ok:false,reason:'ARC tab set changed during update verification; retry after saving all tabs.'}:null)||commits.find(r=>!r.ok);
   if(fail){scoped.forEach(c=>{try{c.postMessage({type:'ARC_UPDATE_CANCEL'})}catch(_){}});reply(false,fail.reason);return}
   // No live client has permission to record while the update is armed.
   reply(true,'All open ARC tabs checked. Activating update.');
