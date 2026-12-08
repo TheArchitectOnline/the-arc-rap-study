@@ -8,6 +8,7 @@ const SCOPE = new URL(self.registration.scope);
 const STATIC_FILES = new Set([
   'manifest.webmanifest',
   'owner-handoff.js',
+  'update-notice.js',
   'core-street/owner-refinement.css'
 ]);
 function withinArc(url) {
